@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RM Reporting — Prescription Pad & Doctor Business</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.default.min.css" rel="stylesheet">
+    <style>
+        /* Same CSS as before - no changes needed */
+        :root {
+            --primary-color: #005a9c;
+            --secondary-color: #f0f8ff;
+            --border-color: #ccc;
+            --text-color: #333;
+            --error-color: #d9534f;
+            --success-color: #5cb85c;
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --container-width: 960px;
+            --border-radius: 4px;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font-family); line-height: 1.6; background-color: #f4f7f9; color: var(--text-color); padding: 1rem; }
+        .container { max-width: var(--container-width); margin: 0 auto; padding: 1.5rem; background-color: #fff; border-radius: var(--border-radius); box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        header h1 { color: var(--primary-color); text-align: center; margin-bottom: 1.5rem; }
+        main { display: grid; gap: 1.5rem; }
+        .reporting-section, .actions-section { padding: 1rem; border: 1px solid #e0e0e0; border-radius: var(--border-radius); }
+        .reporting-section h2 { font-size: 1.2rem; color: var(--primary-color); margin-bottom: 1rem; border-bottom: 1px solid #eee; padding-bottom: 0.5rem; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group:last-child { margin-bottom: 0; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+        .form-group input[type="text"], .form-group select { width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: var(--border-radius); font-size: 1rem; background-color: #fff; }
+        .currency-input-wrapper { position: relative; }
+        .currency-input-wrapper::before { content: '₹'; position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: #555; font-size: 1rem; }
+        #businessValue { padding-left: 2.5rem; text-align: left; }
+        .radio-group { display: flex; gap: 1.5rem; margin-top: 0.5rem; }
+        .radio-group label { display: flex; align-items: center; gap: 0.5rem; font-weight: normal; }
+        .count-display, .selection-summary { font-size: 0.85rem; color: #666; margin-top: 0.25rem; min-height: 1.2em; }
+        .selection-summary { margin-top: 1rem; padding: 0.75rem; background-color: var(--secondary-color); border-left: 3px solid var(--primary-color); border-radius: var(--border-radius); }
+        .actions-section { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+        .btn { padding: 0.75rem 1.5rem; font-size: 1rem; font-weight: 600; border: none; border-radius: var(--border-radius); cursor: pointer; text-align: center;
+        transition: background-color 0.2s, transform 0.1s; }
+        .btn:active { transform: translateY(1px); }
+        .btn-primary { background-color: var(--primary-color); color: #fff; }
+        .btn-primary:hover:not(:disabled) { background-color: #004a80; }
+        .btn-secondary { background-color: #6c757d; color: #fff; }
+        .btn-secondary:hover:not(:disabled) { background-color: #5a6268; }
+        .btn-tertiary { background-color: #f0f0f0; color: #333; border: 1px solid #ccc; }
+        .btn-tertiary:hover:not(:disabled) { background-color: #e0e0e0; }
+        .btn:disabled { background-color: #ccc; cursor: not-allowed; }
+        #downloadAllContainer { margin-left: auto; text-align: right; }
+        #recordCount { font-weight: bold; }
+        .hidden { display: none !important; }
+        #toast { position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%); padding: 1rem 2rem; background-color: var(--success-color); color: white; border-radius: var(--border-radius);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 1000; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s, bottom 0.3s; }
+        #toast.show { opacity: 1; visibility: visible; bottom: 30px; }
+        .ts-control { padding: 0.75rem !important; border-radius: var(--border-radius) !important; }
+        .ts-wrapper.single .ts-control:after { border-color: #333 transparent transparent transparent !important; }
+        @media (min-width: 768px) { .dropdown-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>RM Reporting — Prescription Pad & Doctor Business</h1>
+        </header>
+        <main>
+            <section id="reportingSection" class="reporting-section">
+                <h2>Create Report</h2>
+                <div class="form-group">
+                    <label for="rmName">RM Name</label>
+                    <input type="text" id="rmName" placeholder="Enter your full name">
+                </div>
+
+                <div class="dropdown-container">
+                    <div class="form-group">
+                        <label for="regionSelect">Region</label>
+                        <select id="regionSelect" placeholder="Select a Region..."></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="hqSelect">HQ</label>
+                        <select id="hqSelect" placeholder="Select an HQ..." disabled></select>
+                        <div id="hqCount" class="count-display"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="doctorSelect">Dr Name</label>
+                        <select id="doctorSelect" placeholder="Select a Doctor..." disabled></select>
+                        <div id="doctorCount" class="count-display"></div>
+                    </div>
+                </div>
+                <div id="questionsContainer" class="hidden">
+                    <hr style="margin: 1.5rem 0;">
+                    <div class="form-group">
+                        <label>Question 4: Prescription pad Distributed</label>
+                        <div class="radio-group">
+                            <label><input type="radio" name="prescriptionPad" value="Yes"> Yes</label>
+                            <label><input type="radio" name="prescriptionPad" value="No"> No</label>
+                        </div>
+                    </div>
+                    <div id="businessValueContainer" class="form-group hidden">
+                        <label for="businessValue">Question 5: Doctor Business in value (Per month)</label>
+                        <div class="currency-input-wrapper">
+                            <input type="text" id="businessValue" placeholder="e.g., 50000" inputmode="numeric">
+                        </div>
+                    </div>
+                </div>
+                <div id="currentSelectionSummary" class="selection-summary hidden">
+                    <small>Awaiting selection...</small>
+                </div>
+            </section>
+
+            <section id="actionsSection" class="actions-section">
+                <button id="saveBtn" class="btn btn-primary" disabled>Save</button>
+                <button id="resetBtn" class="btn btn-tertiary">Reset/Clear</button>
+                <div id="downloadAllContainer" class="hidden">
+                    <span>Queued: <span id="recordCount">0</span> record(s)</span>
+                    <button id="downloadAllBtn" class="btn btn-secondary">Download All Records</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="toast"></div>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // -------------------------------------------------------------------
+            // --- EMBEDDED DATA SOURCE ---
+            // 🛑 ACTION REQUIRED: PASTE YOUR ENTIRE JSON ARRAY HERE.
+            // Example: [ { "sr": 1, "region": "PATNA", "hq": "Jamui", "dr name": "DR NAME" }, ... ]
+            // -------------------------------------------------------------------
+            const embeddedRawData = [  {
+    "sr": 1,
+    "region": "PATNA",
+    "hq": "Jamui",
+    "dr name": "DR SUNIL KUMR SINGH"
+  },
+  {
+    "sr": 2,
+    "region": "PATNA",
+    "hq": "Jamui",
+    "dr name": "DR SURESH SHARAN"
+  }
+            ]; 
+            // -------------------------------------------------------------------
+
+            if (embeddedRawData.length === 0) {
+                document.getElementById('regionSelect').innerHTML = '<option value="">No data found. Paste your JSON array above.</option>';
+                console.error("No data found in embeddedRawData. Please paste your JSON array.");
+                return;
+            }
+
+            // --- DOM ELEMENTS ---
+            const rmNameInput = document.getElementById('rmName');
+            const regionSelectElement = document.getElementById('regionSelect');
+            const hqSelectElement = document.getElementById('hqSelect');
+            const doctorSelectElement = document.getElementById('doctorSelect');
+            const saveBtn = document.getElementById('saveBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const downloadAllBtn = document.getElementById('downloadAllBtn');
+            const downloadAllContainer = document.getElementById('downloadAllContainer');
+            const recordCountSpan = document.getElementById('recordCount');
+            const questionsContainer = document.getElementById('questionsContainer');
+            const businessValueContainer = document.getElementById('businessValueContainer');
+            const businessValueInput = document.getElementById('businessValue');
+            const radioGroup = document.querySelector('.radio-group');
+            const currentSelectionSummary = document.getElementById('currentSelectionSummary');
+            const hqCountDisplay = document.getElementById('hqCount');
+            const doctorCountDisplay = document.getElementById('doctorCount');
+            const toast = document.getElementById('toast');
+
+            // --- DATA STORE ---
+            let regionTomSelect, hqTomSelect, doctorTomSelect;
+            let dataStore = {}; // Stores structured data: { Region: { HQ: [Dr Name objects] } }
+            let selectedRegion = null;
+            let selectedHQ = null;
+            let selectedDoctor = null;
+            let savedRecords = []; // Stores the final reports
+
+            // --- FUNCTIONS ---
+
+            function parseAndStructureData(data) {
+                if (data.length === 0) return;
+
+                const store = {};
+                data.forEach(item => {
+                    // FIX: Using lowercase keys as per your JSON structure
+                    const region = item.region.toUpperCase();
+                    const hq = item.hq.toUpperCase();
+                    
+                    if (!store[region]) {
+                        store[region] = {};
+                    }
+                    if (!store[region][hq]) {
+                        store[region][hq] = [];
+                    }
+                    store[region][hq].push(item);
+                });
+                dataStore = store;
+                populateRegionSelect();
+            }
+
+            function initializeTomSelect() {
+                // Initialize Region Select
+                regionTomSelect = new TomSelect(regionSelectElement, {
+                    create: false,
+                    sortField: { field: "text", direction: "asc" },
+                    placeholder: regionSelectElement.placeholder
+                });
+
+                // Initialize HQ Select
+                hqTomSelect = new TomSelect(hqSelectElement, {
+                    create: false,
+                    sortField: { field: "text", direction: "asc" },
+                    placeholder: hqSelectElement.placeholder
+                });
+
+                // Initialize Doctor Select
+                doctorTomSelect = new TomSelect(doctorSelectElement, {
+                    create: false,
+                    sortField: { field: "text", direction: "asc" },
+                    placeholder: doctorSelectElement.placeholder
+                });
+            }
+
+            function populateRegionSelect() {
+                const regions = Object.keys(dataStore).map(region => ({ value: region, text: region }));
+                regionTomSelect.clearOptions();
+                regionTomSelect.addOptions(regions);
+                regionTomSelect.enable();
+            }
+
+            function populateHQSelect(region) {
+                hqTomSelect.clearOptions();
+                hqTomSelect.disable();
+                hqCountDisplay.textContent = '';
+                
+                if (region && dataStore[region]) {
+                    const hqs = Object.keys(dataStore[region]).map(hq => ({ value: hq, text: hq }));
+                    hqTomSelect.addOptions(hqs);
+                    hqTomSelect.enable();
+                    hqCountDisplay.textContent = `Total HQs: ${hqs.length}`;
+                }
+            }
+
+            function populateDoctorSelect(region, hq) {
+                doctorTomSelect.clearOptions();
+                doctorTomSelect.disable();
+                doctorCountDisplay.textContent = '';
+
+                if (region && hq && dataStore[region] && dataStore[region][hq]) {
+                    const doctors = dataStore[region][hq].map(item => ({ 
+                        // FIX: Using lowercase 'dr name' key
+                        value: item["dr name"], 
+                        text: item["dr name"] 
+                    }));
+                    doctorTomSelect.addOptions(doctors);
+                    doctorTomSelect.enable();
+                    doctorCountDisplay.textContent = `Total Doctors: ${doctors.length}`;
+                }
+            }
+
+            function resetDropdowns(level) {
+                if (level <= 1) { // Reset HQ and below
+                    selectedHQ = null;
+                    hqTomSelect.clear(true);
+                    hqTomSelect.disable();
+                    hqCountDisplay.textContent = '';
+                    toggleVisibility(questionsContainer, false);
+                }
+                if (level <= 2) { // Reset Doctor and below
+                    selectedDoctor = null;
+                    doctorTomSelect.clear(true);
+                    doctorTomSelect.disable();
+                    doctorCountDisplay.textContent = '';
+                    saveBtn.disabled = true;
+                }
+                updateSummaryDisplay();
+            }
+            
+            // --- EVENT HANDLERS ---
+            
+            function handleRegionChange(value) {
+                selectedRegion = value;
+                resetDropdowns(1);
+                populateHQSelect(selectedRegion);
+            }
+
+            function handleHQChange(value) {
+                selectedHQ = value;
+                resetDropdowns(2);
+                populateDoctorSelect(selectedRegion, selectedHQ);
+            }
+
+            function handleDoctorChange(value) {
+                selectedDoctor = value;
+                if (selectedDoctor) {
+                    toggleVisibility(questionsContainer, true);
+                    saveBtn.disabled = false;
+                } else {
+                    toggleVisibility(questionsContainer, false);
+                    saveBtn.disabled = true;
+                }
+                updateSummaryDisplay();
+            }
+            
+            function handleRadioChange(event) {
+                if (event.target.name === 'prescriptionPad') {
+                    const isYes = event.target.value === 'Yes';
+                    toggleVisibility(businessValueContainer, isYes);
+                    if (!isYes) {
+                        businessValueInput.value = ''; // Clear value if hidden
+                    }
+                }
+                updateSummaryDisplay();
+            }
+
+            function handleSave() {
+                const rmName = rmNameInput.value.trim();
+                const prescriptionPad = getSelectedRadioValue('prescriptionPad');
+                const businessValue = parseCurrency(businessValueInput.value);
+                const businessValueDisplay = businessValue > 0 ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(businessValue) : 'N/A';
+                
+                // 1. Basic Validation
+                if (!rmName || !selectedRegion || !selectedHQ || !selectedDoctor || !prescriptionPad) {
+                    showToast('Please fill in RM Name, select all dropdowns, and answer Question 4.', 'error');
+                    return;
+                }
+                if (prescriptionPad === 'Yes' && businessValue === 0) {
+                    showToast('Please enter the Doctor Business Value for a "Yes" answer.', 'error');
+                    return;
+                }
+                
+                // 2. Find the full doctor record
+                const fullDoctorRecord = dataStore[selectedRegion][selectedHQ].find(
+                    // FIX: Using lowercase 'dr name' for finding the record
+                    item => item["dr name"] === selectedDoctor
+                );
+                
+                // 3. Create the new record object
+                const newRecord = {
+                    "Timestamp": getTimestampString(),
+                    "RM Name": rmName,
+                    "Region": selectedRegion,
+                    "HQ": selectedHQ,
+                    "Dr Name": selectedDoctor,
+                    // FIX: Using lowercase 'sr' key to get the Serial Number
+                    "SR": fullDoctorRecord ? fullDoctorRecord.sr : 'N/A', 
+                    "Prescription Pad Distributed": prescriptionPad,
+                    "Doctor Business Value (INR)": businessValue,
+                    "Doctor Business Value (Display)": businessValueDisplay
+                };
+
+                // 4. Check for duplicates (same RM, Doctor, and current date/day) - Simple check for demo purposes
+                const today = new Date().toDateString();
+                const isDuplicate = savedRecords.some(record => 
+                    record["RM Name"] === rmName && 
+                    record["Dr Name"] === selectedDoctor &&
+                    new Date(record["Timestamp"].substring(0, 10)).toDateString() === today
+                );
+                
+                if (isDuplicate) {
+                    showToast('This doctor has already been reported by this RM today.', 'error');
+                    return;
+                }
+
+                // 5. Save and update state
+                savedRecords.push(newRecord);
+                showToast(`Record saved for Dr. ${selectedDoctor}`);
+                
+                // Reset form fields except RM Name
+                resetForm(true); 
+                updateRecordCount();
+            }
+            
+            function handleDownload() {
+                if (savedRecords.length === 0) {
+                    showToast('No records to download.', 'error');
+                    return;
+                }
+                
+                const headerMap = {
+                    "Timestamp": "Timestamp",
+                    "RM Name": "RM Name",
+                    "Region": "Region",
+                    "HQ": "HQ",
+                    "Dr Name": "Dr Name",
+                    "SR": "SR No.",
+                    "Prescription Pad Distributed": "Prescription Pad Distributed",
+                    "Doctor Business Value (INR)": "Doctor Business Value (Raw INR)",
+                };
+
+                const headers = Object.values(headerMap);
+                const rows = savedRecords.map(record => 
+                    headers.map(header => {
+                        // Find the corresponding key in the record object
+                        const key = Object.keys(headerMap).find(k => headerMap[k] === header);
+                        let value = record[key];
+
+                        // Clean up value for CSV
+                        if (typeof value === 'string') {
+                            value = `"${value.replace(/"/g, '""')}"`; // Handle quotes
+                        }
+                        return value;
+                    }).join(',')
+                ).join('\n');
+                
+                const csvContent = headers.join(',') + '\n' + rows;
+                
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement("a");
+                const url = URL.createObjectURL(blob);
+                
+                link.setAttribute("href", url);
+                link.setAttribute("download", `RM_Report_${getTimestampString()}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                showToast(`Downloaded ${savedRecords.length} records.`);
+            }
+
+            function resetForm(keepRmName = false) {
+                if (!keepRmName) rmNameInput.value = '';
+                
+                regionTomSelect.clear(true);
+                resetDropdowns(0); // Reset everything
+                
+                // Reset radio buttons
+                document.querySelectorAll('input[name="prescriptionPad"]').forEach(radio => radio.checked = false);
+                toggleVisibility(businessValueContainer, false);
+                businessValueInput.value = '';
+                
+                saveBtn.disabled = true;
+                toggleVisibility(questionsContainer, false);
+                updateSummaryDisplay();
+            }
+
+            // --- LISTENERS ---
+            regionTomSelect.on('change', handleRegionChange);
+            hqTomSelect.on('change', handleHQChange);
+            doctorTomSelect.on('change', handleDoctorChange);
+            radioGroup.addEventListener('change', handleRadioChange);
+            businessValueInput.addEventListener('blur', (e) => formatCurrencyInput(e.target));
+            saveBtn.addEventListener('click', handleSave);
+            resetBtn.addEventListener('click', () => resetForm());
+            downloadAllBtn.addEventListener('click', handleDownload);
+            
+            // --- INITIALIZATION ---
+            initializeTomSelect();
+            parseAndStructureData(embeddedRawData); 
+            
+            // If the data array is empty (which it is now), this check runs:
+            if (embeddedRawData.length === 0) {
+                document.getElementById('regionSelect').innerHTML = '<option value="">No data found. Paste your JSON array in the script section to fix.</option>';
+                regionTomSelect.disable();
+            }
+            // --- UTILITIES ---
+            
+            function updateSummaryDisplay() {
+                const padStatus = getSelectedRadioValue('prescriptionPad');
+                const businessVal = parseCurrency(businessValueInput.value);
+                
+                if (selectedDoctor) {
+                    let summary = `Selected: <strong>${selectedDoctor}</strong> (<small>${selectedHQ} - ${selectedRegion}</small>)`;
+                    if (padStatus) {
+                        summary += `<br>Pad: <strong>${padStatus}</strong>`;
+                        if (padStatus === 'Yes' && businessVal > 0) {
+                            summary += `, Business: <strong>₹${new Intl.NumberFormat('en-IN').format(businessVal)}</strong>`;
+                        } else if (padStatus === 'Yes' && businessVal === 0) {
+                            summary += `, Business: 🛑 **MISSING VALUE**`;
+                        }
+                    }
+                    currentSelectionSummary.innerHTML = summary;
+                    currentSelectionSummary.classList.remove('hidden');
+                } else {
+                    currentSelectionSummary.innerHTML = '<small>Awaiting selection...</small>';
+                    currentSelectionSummary.classList.remove('hidden');
+                }
+            }
+            
+            function updateRecordCount() {
+                recordCountSpan.textContent = savedRecords.length;
+                toggleVisibility(downloadAllContainer, savedRecords.length > 0);
+            }
+            
+            function parseCurrency(value) { return Number(String(value).replace(/[^0-9.]+/g, "")) || 0; }
+            
+            function formatCurrencyInput(input) {
+                let value = parseCurrency(input.value);
+                if (value > 0) {
+                    // Use a simple Indian numbering group format
+                    input.value = new Intl.NumberFormat('en-IN').format(value);
+                } else {
+                    input.value = '';
+                }
+            }
+            function getSelectedRadioValue(name) { return document.querySelector(`input[name="${name}"]:checked`)?.value || null; }
+            function getTimestampString() { return new Date().toISOString().slice(0, 19).replace(/[-T:]/g, ""); }
+            function toggleVisibility(element, isVisible) { element.classList.toggle('hidden', !isVisible); }
+            function showToast(message, type = 'success') {
+                toast.textContent = message;
+                toast.style.backgroundColor = type === 'error' ? 'var(--error-color)' : 'var(--success-color)';
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 3000);
+            }
+        });
+    </script>
+</body>
+</html>
